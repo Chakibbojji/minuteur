@@ -61,24 +61,27 @@ h1{font-size:20px;margin:0;font-weight:700}
 
 <style>
 .res{background:var(--blue);color:#fff;border-radius:18px;padding:10px 16px 12px;text-align:right}
-.res .lab{font-size:17px;opacity:.9;text-align:left}
+.res .lab{font-size:16px;opacity:.95;text-align:left;line-height:1.3}
+.res .lab b{color:var(--gold)}
 .res .v{font-size:clamp(42px,13vw,60px);font-weight:700;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--gold)}
 .res .u{font-size:22px;font-weight:700}
 .res .sent{font-size:16px;text-align:left;margin-top:6px;opacity:.95;min-height:1.4em}
 </style>
 <section class="res" aria-live="polite">
-  <div class="lab">Cela fait environ :</div>
+  <div class="lab" id="lab"></div>
   <div class="v" id="res">0</div>
   <div class="u">dirhams marocains</div>
 </section>
 
 <style>
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.pad button{border:0;background:var(--key);border-radius:14px;min-height:56px;font-size:30px;font-weight:700}
+.pad button{border:0;background:var(--key);border-radius:14px;min-height:54px;font-size:30px;font-weight:700}
 .pad button:active{background:var(--keyHi);transform:scale(.97)}
 .pad .del{font-size:20px}
 .clear{border:3px solid var(--line);background:var(--bg);border-radius:14px;min-height:52px;font-size:20px;font-weight:700}
 .clear:active{background:var(--key)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row2 .clear{font-size:18px;padding:0 6px}
 .note{font-size:14px;color:var(--soft);margin:4px 0 0;line-height:1.45}
 </style>
 <div class="pad" id="pad" aria-label="Clavier">
@@ -88,7 +91,7 @@ h1{font-size:20px;margin:0;font-weight:700}
   <button type="button" data-k=",">,</button><button type="button" data-k="0">0</button>
   <button type="button" data-k="del" class="del" aria-label="Effacer le dernier chiffre">⌫ Retour</button>
 </div>
-<button type="button" class="clear" id="clear">Tout effacer</button>
+<div class="row2"><button type="button" class="clear" id="clear">Tout effacer</button><button type="button" class="clear" id="openRate">Mon taux d’achat</button></div>
 <p class="note" id="note"></p>
 
 <style>
@@ -103,6 +106,43 @@ h1{font-size:20px;margin:0;font-weight:700}
 <section class="inst" id="inst" hidden>
   <h2><img src="apple-touch-icon.png" alt="">Mettre l’appli sur l’écran du téléphone</h2>
   <div id="instBody"></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto}
+.ov[hidden]{display:none}
+.ovin{max-width:520px;margin:0 auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:9px}
+.ov h2{font-size:21px;line-height:1.2;margin:2px 0;text-wrap:balance}
+#pad2 button{min-height:50px}
+.ovbtn{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+.opt{border:3px solid var(--line);background:var(--bg);border-radius:16px;padding:8px 14px;text-align:left;width:100%}
+.opt[aria-pressed=true]{border-color:var(--blue);background:light-dark(#e8f0fb,#14223a)}
+.opt .t{display:block;font-size:19px;font-weight:700}
+.opt[aria-pressed=true] .t::after{content:" \2713";color:var(--blue)}
+.opt .s{display:block;font-size:17px;color:var(--soft)}
+.mine{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:700;margin-top:4px}
+.mine .box{min-width:4.5em;border-bottom:3px solid var(--blue);font-size:30px;text-align:center;line-height:1.1}
+.mine .box.empty{color:var(--soft);font-size:20px;font-weight:400}
+.msg{color:light-dark(#b3261e,#ff8a80);font-size:17px;font-weight:700;margin:0;min-height:0}
+.go2{border:0;background:var(--blue);color:#fff;border-radius:14px;min-height:56px;font-size:20px;font-weight:700}
+</style>
+<section class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovT">
+  <div class="ovin">
+    <h2 id="ovT">Le taux pour le dollar</h2>
+    <button type="button" class="opt" id="optDay" aria-pressed="true"><span class="t">Taux du jour (automatique)</span><span class="s" id="optDayV"></span></button>
+    <button type="button" class="opt" id="optMine" aria-pressed="false"><span class="t">Mon taux d’achat</span>
+      <span class="s">Le prix payé au bureau de change, en dirhams marocains :</span>
+      <span class="mine"><span id="mineU">1 dollar =</span><span class="box empty" id="mineV">…</span><span>DH</span></span></button>
+    <div class="pad" id="pad2" aria-label="Clavier du taux">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <button type="button" data-k=",">,</button><button type="button" data-k="0">0</button>
+      <button type="button" data-k="del" class="del" aria-label="Effacer le dernier chiffre">⌫ Retour</button>
+    </div>
+    <p class="msg" id="msg" role="alert"></p>
+    <div class="ovbtn"><button type="button" class="clear" id="cancel">Annuler</button><button type="button" class="go2" id="save">Enregistrer</button></div>
+  </div>
 </section>
 
 </main>
@@ -120,6 +160,16 @@ h1{font-size:20px;margin:0;font-weight:700}
     const c = JSON.parse(localStorage.getItem('conv-rates') || 'null');
     if (c && sane(c.USD, c.AED)) { RATES.USD = c.USD; RATES.AED = c.AED; RATE_DATE = 'du ' + dayFr(c.t); }
   } catch (e) {}
+
+  // Taux personnels choisis par l'utilisatrice (null = taux du jour)
+  const mine = {USD: null, AED: null};
+  const LIMITS = {USD: [5, 20, '10'], AED: [1, 6, '2,7']};
+  try {
+    const m = JSON.parse(localStorage.getItem('conv-mine') || 'null') || {};
+    for (const c of ['USD', 'AED']) if (typeof m[c] === 'number' && m[c] > LIMITS[c][0] && m[c] < LIMITS[c][1]) mine[c] = m[c];
+  } catch (e) {}
+  const rateOf = c => mine[c] != null ? mine[c] : RATES[c];
+  const one = c => c === 'USD' ? '1 dollar' : '1 dirham émirati';
 
   let cur = 'USD', txt = '';
   try { const s = localStorage.getItem('conv-cur'); if (s === 'USD' || s === 'AED') cur = s; } catch (e) {}
@@ -141,7 +191,11 @@ h1{font-size:20px;margin:0;font-weight:700}
     }
     const pl = n >= 2;
     $('amtU').textContent = cur === 'USD' ? (pl ? 'dollars' : 'dollar') : (pl ? 'dirhams émiratis' : 'dirham émirati');
-    const r = Math.round(n * RATES[cur] * 100) / 100;
+    const lab = $('lab');
+    lab.textContent = mine[cur] != null
+      ? 'Cela vous a coûté (acheté à ' + fmt(mine[cur], 4) + ' DH) :'
+      : 'Au taux du jour (' + fmt(RATES[cur], 2) + ' DH), environ :';
+    const r = Math.round(n * rateOf(cur) * 100) / 100;
     $('res').textContent = fmt(r, 2);
     $('note').innerHTML = '';
     $('note').append('Taux ' + (RATE_DATE.startsWith('du') ? RATE_DATE : 'de ' + RATE_DATE) + ' : 1 dollar = ' + fmt(RATES.USD, 2) +
@@ -191,7 +245,70 @@ h1{font-size:20px;margin:0;font-weight:700}
   $('bAED').addEventListener('click', () => setCur('AED'));
   $('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); });
   $('clear').addEventListener('click', () => { txt = ''; render(); });
+  // Fenêtre « Changer le taux »
+  let ovMode = 'day', ovTxt = '', ovFresh = true;
+  function ovRender() {
+    $('ovT').textContent = cur === 'USD' ? 'Combien avez-vous payé 1\u00a0dollar\u00a0?' : 'Combien avez-vous payé 1\u00a0dirham émirati\u00a0?';
+    $('optDay').setAttribute('aria-pressed', ovMode === 'day');
+    $('optMine').setAttribute('aria-pressed', ovMode === 'mine');
+    $('optDayV').textContent = one(cur) + ' = ' + fmt(RATES[cur], 2) + ' DH aujourd’hui';
+    $('mineU').textContent = one(cur) + ' =';
+    const v = $('mineV');
+    v.textContent = ovTxt === '' ? 'tapez ici' : ovTxt;
+    v.classList.toggle('empty', ovTxt === '');
+  }
+  function ovOpen() {
+    ovMode = mine[cur] != null ? 'mine' : 'day';
+    ovTxt = mine[cur] != null ? String(mine[cur]).replace('.', ',') : '';
+    ovFresh = true; $('msg').textContent = '';
+    $('ov').hidden = false; document.body.style.overflow = 'hidden';
+    ovRender();
+  }
+  function ovClose() { $('ov').hidden = true; document.body.style.overflow = ''; render(); }
+  function ovPress(k) {
+    ovMode = 'mine'; $('msg').textContent = '';
+    if (ovFresh) { ovFresh = false; if (k !== 'del') ovTxt = ''; }
+    if (k === 'del') ovTxt = ovTxt.slice(0, -1);
+    else if (k === ',') { if (!ovTxt.includes(',')) ovTxt = (ovTxt === '' ? '0' : ovTxt) + ','; }
+    else {
+      const [i, d] = ovTxt.split(',');
+      if (d !== undefined) { if (d.length < 4) ovTxt += k; }
+      else if (ovTxt === '0') ovTxt = k;
+      else if ((i || '').length < 4) ovTxt += k;
+    }
+    ovRender();
+  }
+  function ovSave() {
+    if (ovMode === 'day') mine[cur] = null;
+    else {
+      const v = parseFloat(ovTxt.replace(',', '.'));
+      const [lo, hi, ex] = LIMITS[cur];
+      if (!(v > lo && v < hi)) {
+        $('msg').textContent = ovTxt === '' ? 'Tapez votre taux avant d’enregistrer.' :
+          'Ce taux semble faux. Il doit être autour de ' + ex + ' (n’oubliez pas la virgule).';
+        return;
+      }
+      mine[cur] = v;
+    }
+    try { localStorage.setItem('conv-mine', JSON.stringify(mine)); } catch (e) {}
+    ovClose();
+  }
+  $('openRate').addEventListener('click', ovOpen);
+  $('optDay').addEventListener('click', () => { ovMode = 'day'; $('msg').textContent = ''; ovRender(); });
+  $('optMine').addEventListener('click', () => { ovMode = 'mine'; ovRender(); });
+  $('pad2').addEventListener('click', e => { const b = e.target.closest('button'); if (b) ovPress(b.dataset.k); });
+  $('save').addEventListener('click', ovSave);
+  $('cancel').addEventListener('click', ovClose);
+
   document.addEventListener('keydown', e => {
+    if (!$('ov').hidden) {
+      if (/^[0-9]$/.test(e.key)) ovPress(e.key);
+      else if (e.key === ',' || e.key === '.') ovPress(',');
+      else if (e.key === 'Backspace') ovPress('del');
+      else if (e.key === 'Escape') ovClose();
+      else if (e.key === 'Enter') ovSave();
+      return;
+    }
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (e.key === ',' || e.key === '.') press(',');
     else if (e.key === 'Backspace') press('del');
