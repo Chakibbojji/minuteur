@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convertir en dirhams</title>
+<meta name="claude:search" content="Un convertisseur très simple de dollars américains ou de dirhams émiratis vers les dirhams marocains. On choisit la monnaie avec deux gros boutons, on tape le montant sur un grand clavier, et le résultat s'affiche en très grand. Pensé pour être lisible et sans piège, comme une calculatrice de change à gros chiffres.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0b4fa0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dirhams">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, rassurant, une seule chose à faire à la fois
+   IDEA: une calculatrice de bureau de change à très gros chiffres
+   PICTURE: le résultat en dirhams, énorme, sur une bande bleue profonde
+   COLOUR and TYPE: blanc, encre noire, bleu profond #0b4fa0, accent or #f2b632 ; Atkinson Hyperlegible
+   LAYOUT: une colonne : monnaie, montant, résultat, clavier */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1420);--ink:light-dark(#111418,#f3f5f8);--soft:light-dark(#5a6270,#a9b2c0);--line:light-dark(#d5dae2,#2c3546);--key:light-dark(#eef1f5,#1b2232);--keyHi:light-dark(#dfe4ec,#263047);--blue:light-dark(#0b4fa0,#2f74d0);--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.app{max-width:520px;margin:0 auto;padding:10px 14px 20px;display:flex;flex-direction:column;gap:9px;min-height:100%}
+h1{font-size:20px;margin:0;font-weight:700}
+.step{font-size:16px;color:var(--soft);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+
+<style>
+.cur{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cur button{border:3px solid var(--line);background:var(--bg);border-radius:16px;padding:8px 6px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.cur .sym{font-size:24px;font-weight:700;line-height:1}
+.cur .nm{font-size:18px;font-weight:700;line-height:1.15}
+.cur button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.cur button[aria-pressed=true] .nm::after{content:" ✓"}
+</style>
+<h1>Convertir en dirhams marocains</h1>
+<div class="cur" role="group" aria-label="Monnaie de départ">
+  <button id="bUSD" type="button" aria-pressed="true"><span class="sym">$</span><span class="nm">Dollar</span></button>
+  <button id="bAED" type="button" aria-pressed="false"><span class="sym">د.إ</span><span class="nm">Dirham des Émirats</span></button>
+</div>
+
+<style>
+.amt{border:3px solid var(--line);border-radius:16px;padding:4px 14px;display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:62px}
+.amt .v{font-size:clamp(34px,10vw,46px);font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt .v.empty{color:var(--soft);font-size:22px;font-weight:400;white-space:normal}
+.amt .v.empty+.u{display:none}
+.amt .u{font-size:20px;font-weight:700;color:var(--soft);white-space:nowrap}
+</style>
+<div class="amt" aria-label="Montant tapé"><span class="v empty" id="amt">0</span><span class="u" id="amtU">dollars</span></div>
+
+<style>
+.res{background:var(--blue);color:#fff;border-radius:18px;padding:10px 16px 12px;text-align:right}
+.res .lab{font-size:17px;opacity:.9;text-align:left}
+.res .v{font-size:clamp(42px,13vw,60px);font-weight:700;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--gold)}
+.res .u{font-size:22px;font-weight:700}
+.res .sent{font-size:16px;text-align:left;margin-top:6px;opacity:.95;min-height:1.4em}
+</style>
+<section class="res" aria-live="polite">
+  <div class="lab">Cela fait environ :</div>
+  <div class="v" id="res">0</div>
+  <div class="u">dirhams marocains</div>
+</section>
+
+<style>
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pad button{border:0;background:var(--key);border-radius:14px;min-height:56px;font-size:30px;font-weight:700}
+.pad button:active{background:var(--keyHi);transform:scale(.97)}
+.pad .del{font-size:20px}
+.clear{border:3px solid var(--line);background:var(--bg);border-radius:14px;min-height:52px;font-size:20px;font-weight:700}
+.clear:active{background:var(--key)}
+.note{font-size:14px;color:var(--soft);margin:4px 0 0;line-height:1.45}
+</style>
+<div class="pad" id="pad" aria-label="Clavier">
+  <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+  <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+  <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+  <button type="button" data-k=",">,</button><button type="button" data-k="0">0</button>
+  <button type="button" data-k="del" class="del" aria-label="Effacer le dernier chiffre">⌫ Retour</button>
+</div>
+<button type="button" class="clear" id="clear">Tout effacer</button>
+<p class="note" id="note"></p>
+
+</main>
+<script>
+{
+  // Taux du marché début décembre 2026 (1 dollar ≈ 10,10 DH). Le dirham des Émirats est fixé au dollar : 1 dollar = 3,6725 dirhams émiratis.
+  // Taux de secours, utilisés seulement si internet ne répond pas et qu'aucun taux n'a encore été enregistré.
+  const RATES = {USD: 10.10, AED: 10.10 / 3.6725};
+  const NAMES = {USD: ['dollar','dollars'], AED: ['dirham des Émirats','dirhams des Émirats']};
+  let RATE_DATE = 'début décembre 2026';
+  const sane = (u, a) => u > 5 && u < 20 && a > 1 && a < 6;
+  const dayFr = ts => new Date(ts).toLocaleDateString('fr-FR', {day: 'numeric', month: 'long', year: 'numeric'});
+
+  try {
+    const c = JSON.parse(localStorage.getItem('conv-rates') || 'null');
+    if (c && sane(c.USD, c.AED)) { RATES.USD = c.USD; RATES.AED = c.AED; RATE_DATE = 'du ' + dayFr(c.t); }
+  } catch (e) {}
+
+  let cur = 'USD', txt = '';
+  try { const s = localStorage.getItem('conv-cur'); if (s === 'USD' || s === 'AED') cur = s; } catch (e) {}
+
+  const $ = id => document.getElementById(id);
+  const fmt = (n, dec) => n.toLocaleString('fr-FR', {minimumFractionDigits: 0, maximumFractionDigits: dec});
+  const num = () => txt === '' ? 0 : parseFloat(txt.replace(',', '.')) || 0;
+
+  function render() {
+    $('bUSD').setAttribute('aria-pressed', cur === 'USD');
+    $('bAED').setAttribute('aria-pressed', cur === 'AED');
+    const n = num();
+    const a = $('amt');
+    if (txt === '') { a.textContent = 'Touchez les chiffres ci-dessous'; a.classList.add('empty'); }
+    else {
+      const [i, d] = txt.split(',');
+      a.textContent = fmt(parseInt(i || '0', 10), 0) + (d !== undefined ? ',' + d : '');
+      a.classList.remove('empty');
+    }
+    const pl = n >= 2;
+    $('amtU').textContent = cur === 'USD' ? (pl ? 'dollars' : 'dollar') : (pl ? 'dirhams émiratis' : 'dirham émirati');
+    const r = Math.round(n * RATES[cur] * 100) / 100;
+    $('res').textContent = fmt(r, 2);
+    $('note').innerHTML = '';
+    $('note').append('Taux ' + (RATE_DATE.startsWith('du') ? RATE_DATE : 'de ' + RATE_DATE) + ' : 1 dollar = ' + fmt(RATES.USD, 2) +
+      ' DH, 1 dirham des Émirats = ' + fmt(RATES.AED, 2) +
+      ' DH. Les banques et bureaux de change donnent en général un peu moins. ');
+    const link = document.createElement('a');
+    link.href = 'https://www.exchangerate-api.com'; link.textContent = 'Taux : ExchangeRate-API';
+    link.style.color = 'inherit';
+    $('note').append(link);
+  }
+
+  // Va chercher le taux du jour à chaque ouverture ; si internet ne répond pas, garde le dernier taux connu.
+  async function refresh() {
+    try {
+      const r = await fetch('https://open.er-api.com/v6/latest/USD', {cache: 'no-store'});
+      const j = await r.json();
+      const usd = j && j.rates && j.rates.MAD, aed = j && j.rates && j.rates.AED;
+      if (j.result !== 'success' || !usd || !aed) return;
+      const U = usd, A = usd / aed;
+      if (!sane(U, A)) return;
+      const t = (j.time_last_update_unix || Date.now() / 1000) * 1000;
+      RATES.USD = U; RATES.AED = A; RATE_DATE = 'du ' + dayFr(t);
+      try { localStorage.setItem('conv-rates', JSON.stringify({USD: U, AED: A, t})); } catch (e) {}
+      render();
+    } catch (e) {}
+  }
+
+  function press(k) {
+    if (k === 'del') { txt = txt.slice(0, -1); }
+    else if (k === ',') { if (!txt.includes(',')) txt = (txt === '' ? '0' : txt) + ','; }
+    else {
+      const [i, d] = txt.split(',');
+      if (d !== undefined) { if (d.length < 2) txt += k; }
+      else if (txt === '0') txt = k;
+      else if ((i || '').length < 9) txt += k;
+    }
+    render();
+  }
+
+  function setCur(c) {
+    cur = c;
+    try { localStorage.setItem('conv-cur', c); } catch (e) {}
+    render();
+  }
+
+  $('bUSD').addEventListener('click', () => setCur('USD'));
+  $('bAED').addEventListener('click', () => setCur('AED'));
+  $('pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); });
+  $('clear').addEventListener('click', () => { txt = ''; render(); });
+  document.addEventListener('keydown', e => {
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === ',' || e.key === '.') press(',');
+    else if (e.key === 'Backspace') press('del');
+    else if (e.key === 'Escape') { txt = ''; render(); }
+  });
+  render();
+  refresh();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+}
+</script>
+</body>
+</html>
