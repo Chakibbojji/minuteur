@@ -91,6 +91,20 @@ h1{font-size:20px;margin:0;font-weight:700}
 <button type="button" class="clear" id="clear">Tout effacer</button>
 <p class="note" id="note"></p>
 
+<style>
+.inst{border:3px solid var(--gold);border-radius:18px;padding:14px 16px;margin-top:6px}
+.inst h2{font-size:20px;line-height:1.2;margin:0 0 6px;display:flex;align-items:center;gap:12px}
+.inst p,.inst ol{font-size:17px;margin:6px 0}
+.inst ol{padding-inline-start:1.4em}
+.inst li{margin:6px 0}
+.inst .go{width:100%;border:0;background:var(--blue);color:#fff;border-radius:14px;min-height:56px;font-size:20px;font-weight:700;margin-top:6px}
+.inst img{width:48px;height:48px;border-radius:11px;flex:none}
+</style>
+<section class="inst" id="inst" hidden>
+  <h2><img src="apple-touch-icon.png" alt="">Mettre l’appli sur l’écran du téléphone</h2>
+  <div id="instBody"></div>
+</section>
+
 </main>
 <script>
 {
@@ -185,6 +199,39 @@ h1{font-size:20px;margin:0;font-weight:700}
   });
   render();
   refresh();
+
+  // Aide pour poser l'icône sur l'écran d'accueil (cachée une fois l'appli installée)
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const body = $('instBody');
+  let promptEv = null;
+  function showInstall() {
+    if (installed || !(ios || android)) return;
+    $('inst').hidden = false;
+    if (ios) {
+      body.innerHTML = '<ol><li>Ouvrez cette page dans <b>Safari</b> (si elle est ouverte dans WhatsApp, touchez d’abord « Ouvrir dans Safari »).</li>' +
+        '<li>Touchez le bouton <b>Partager</b> : le carré avec une flèche vers le haut.</li>' +
+        '<li>Choisissez <b>« Sur l’écran d’accueil »</b> (faites défiler la liste si besoin).</li>' +
+        '<li>Touchez <b>« Ajouter »</b> en haut à droite.</li></ol>';
+    } else if (promptEv) {
+      body.innerHTML = '<p>Un seul bouton à toucher :</p><button type="button" class="go" id="go">Installer sur le téléphone</button>';
+      $('go').addEventListener('click', async () => {
+        promptEv.prompt();
+        try { const r = await promptEv.userChoice; if (r.outcome === 'accepted') $('inst').hidden = true; } catch (e) {}
+        promptEv = null;
+      });
+    } else {
+      body.innerHTML = '<ol><li>Ouvrez cette page dans <b>Chrome</b>.</li>' +
+        '<li>Touchez les <b>trois points ⋮</b> en haut à droite.</li>' +
+        '<li>Choisissez <b>« Ajouter à l’écran d’accueil »</b> ou <b>« Installer l’application »</b>, puis confirmez.</li></ol>';
+    }
+  }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEv = e; showInstall(); });
+  addEventListener('appinstalled', () => { $('inst').hidden = true; });
+  showInstall();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }
 </script>
