@@ -210,7 +210,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radi
     <div>
       <div class="group-t">Programmes de la semaine</div>
       <div class="presets" id="progs"></div>
-      <div class="plist" id="plist" hidden></div>
+      <div id="pbox" hidden><div class="rows" id="prows" style="margin-top:12px"></div><div class="plist" id="plist"></div></div>
     </div>
     <div>
       <div class="group-h"><div class="group-t">Mes séances</div><button class="org" id="orgBtn" hidden>Supprimer…</button></div>
@@ -236,7 +236,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radi
     </div>
     <label class="toggle"><div><b>Signaux sonores</b><span>3 bips avant chaque changement. Le mode silencieux de l'iPhone les coupe.</span></div><input type="checkbox" class="switch" id="sound" checked></label>
     <label class="toggle" style="order:0"><div><b>Tic-tac pendant l'exercice</b><span>Un tic à chaque seconde pour garder le rythme.</span></div><input type="checkbox" class="switch" id="tictac" checked></label>
-    <p class="empty" style="text-align:center">Version du 21/12 · programmes cycle 2</p>
+    <p class="empty" style="text-align:center">Version du 21/12 · mise en place réglable</p>
   </div>
 </section>
 
@@ -314,11 +314,20 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.cfg){cfg=Objec
 function save(){try{localStorage.setItem(KEY,JSON.stringify({cfg,sound,tictac,dirty}))}catch(e){}}
 
 /* ---------- séquence ---------- */
+/* Réglages communs aux programmes : échauffement et temps de mise en place avant le 1er exercice */
+const POKEY='minuteur-prog-opts-v1';
+let popt={warm:600,prep:60};
+try{popt=Object.assign(popt,JSON.parse(localStorage.getItem(POKEY)||'{}'))}catch(e){}
+const savePopt=()=>{try{localStorage.setItem(POKEY,JSON.stringify(popt))}catch(e){}};
+const PFIELDS=[
+  {k:'warm',label:'Échauffement',hint:'Marche inclinée avant la séance',min:0,max:3600,color:'--warm'},
+  {k:'prep',label:'Mise en place',hint:'Entre l’échauffement et le 1er exercice',min:5,max:600,color:'--prep'}
+];
 const progOf=s=>s&&s.prog&&PROGS[s.prog]?PROGS[s.prog]:null;
 function buildProg(p){
   const seg=[],C=p.blocks.length;
-  if(p.warm>0)seg.push({type:'warm',d:p.warm,r:0,c:1,R:p.blocks[0].rounds,C});
-  seg.push({type:'prep',d:10,r:0,c:1,R:p.blocks[0].rounds,C});
+  if(popt.warm>0)seg.push({type:'warm',d:popt.warm,r:0,c:1,R:p.blocks[0].rounds,C});
+  if(popt.prep>0)seg.push({type:'prep',d:popt.prep,r:0,c:1,R:p.blocks[0].rounds,C});
   p.blocks.forEach((b,i)=>{const c=i+1;
     for(let r=1;r<=b.rounds;r++){
       const note=[b.notes?b.notes[r-1]:'',b.common||''].filter(Boolean).join(' · ');
@@ -648,19 +657,23 @@ function buildRows(){
   $('rows').innerHTML=FIELDS.map(f=>`
     <div class="row"><div class="l"><b>${f.color?`<span class="dot" style="background:var(${f.color})"></span>`:''}${f.label}</b><span>${f.hint}</span></div>
     <div class="stepper"><button data-k="${f.k}" data-d="-1" aria-label="${f.label} moins">−</button><output id="v-${f.k}"></output><button data-k="${f.k}" data-d="1" aria-label="${f.label} plus">+</button></div></div>`).join('');
+  $('prows').innerHTML=PFIELDS.map(f=>`
+    <div class="row"><div class="l"><b><span class="dot" style="background:var(${f.color})"></span>${f.label}</b><span>${f.hint}</span></div>
+    <div class="stepper"><button data-pk="${f.k}" data-d="-1" aria-label="${f.label} moins">−</button><output id="pv-${f.k}"></output><button data-pk="${f.k}" data-d="1" aria-label="${f.label} plus">+</button></div></div>`).join('');
   $('progs').innerHTML=Object.keys(PROGS).map(k=>`<button class="chip" data-p="prog-${k}" aria-pressed="false">${PROGS[k].name}</button>`).join('');
   $('presets').innerHTML=PRESETS.map(p=>`<button class="chip" data-p="${p.id}" aria-pressed="false">${p.name}</button>`).join('');
 }
 function renderProg(P){
   const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
-  let h=P.warm?`<div class="pl-row"><b>Échauffement</b><span>${fmt(P.warm)} · marche inclinée 5 %</span></div>`:'';
+  let h='';
   h+=P.blocks.map((b,i)=>`<div class="pl-row"><b>${i+1}. ${esc(b.exo)}</b><span>${b.rounds} blocs · ${b.free?'effort libre (✓ quand fini) · repos '+fmt(b.rest):fmt(b.work)+' / '+fmt(b.rest)}${i<P.blocks.length-1&&b.after?' · pause '+fmt(b.after):''}${b.common?'<br>'+esc(b.common):''}${b.notes?'<br>'+esc(uniq(b.notes).join(' → ')):''}</span></div>`).join('');
   $('plist').innerHTML=h;
 }
 function syncSheet(){
   const P=progOf(cfg);
-  $('customBox').hidden=!!P;$('saveBox').hidden=!!P;$('plist').hidden=!P;if(P)renderProg(P);
+  $('customBox').hidden=!!P;$('saveBox').hidden=!!P;$('pbox').hidden=!P;if(P)renderProg(P);
+  PFIELDS.forEach(f=>{$('pv-'+f.k).textContent=fmt(popt[f.k])});
   $('exo').value=cfg.exo||'';
   $('delBtn').hidden=!isMine();
   FIELDS.forEach(f=>{$('v-'+f.k).textContent=f.type==='t'?fmt(cfg[f.k]):cfg[f.k]});
@@ -676,6 +689,11 @@ function bump(k,dir){
   touched();syncSheet();
 }
 let changed=false,holdT=null,holdI=null;
+function pbump(k,dir){
+  const f=PFIELDS.find(x=>x.k===k);let v=popt[k];
+  v+=dir*stepFor(v,dir);popt[k]=Math.max(f.min,Math.min(f.max,v));
+  savePopt();changed=true;syncSheet();
+}
 function stopHold(){clearTimeout(holdT);clearInterval(holdI)}
 $('rows').addEventListener('pointerdown',e=>{
   const b=e.target.closest('button[data-k]');if(!b)return;e.preventDefault();
@@ -683,6 +701,13 @@ $('rows').addEventListener('pointerdown',e=>{
   stopHold();holdT=setTimeout(()=>{holdI=setInterval(()=>bump(k,d),90)},500);
 });
 ['pointerup','pointercancel','pointerleave'].forEach(t=>$('rows').addEventListener(t,stopHold));
+$('prows').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button[data-pk]');if(!b)return;e.preventDefault();
+  const k=b.dataset.pk,d=+b.dataset.d;pbump(k,d);
+  stopHold();holdT=setTimeout(()=>{holdI=setInterval(()=>pbump(k,d),90)},500);
+});
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('prows').addEventListener(t,stopHold));
+$('prows').addEventListener('click',e=>{const b=e.target.closest('button[data-pk]');if(b&&e.detail===0)pbump(b.dataset.pk,+b.dataset.d)});
 $('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b&&e.detail===0)bump(b.dataset.k,+b.dataset.d)});
 /* Supprimer des séances : mode « Supprimer… » ou bouton « Supprimer cette séance », puis fenêtre de confirmation */
 let org=false,askId=null,askFrom=null,askAt=0;
