@@ -236,7 +236,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radi
     </div>
     <label class="toggle"><div><b>Signaux sonores</b><span>3 bips avant chaque changement. Le mode silencieux de l'iPhone les coupe.</span></div><input type="checkbox" class="switch" id="sound" checked></label>
     <label class="toggle" style="order:0"><div><b>Tic-tac pendant l'exercice</b><span>Un tic à chaque seconde pour garder le rythme.</span></div><input type="checkbox" class="switch" id="tictac" checked></label>
-    <p class="empty" style="text-align:center">Version du 22/12 · lundi et mardi semaine du 28/12</p>
+    <p class="empty" style="text-align:center">Version du 27/12 · format 30/45 dans les programmes</p>
   </div>
 </section>
 
@@ -270,7 +270,7 @@ const PRESETS=[
    F = exercice en effort libre : le chrono monte, on touche ✓ quand les reps sont faites, puis repos.
    T = exercice minuté (30/30 par défaut). after = pause avant l'exercice suivant. */
 const F=(exo,notes,common,o)=>Object.assign({exo,free:true,rounds:4,rest:90,after:120,est:45,notes,common},o||{});
-const T=(exo,common,notes,o)=>Object.assign({exo,work:30,rest:30,rounds:4,after:120,notes,common},o||{});
+const T=(exo,common,notes,o)=>Object.assign({exo,work:30,rest:45,rounds:4,after:120,notes,common},o||{});
 const TRACTIONS=F('Tractions',['1 sans aide · descente 5 s','Élastique 30 kg · 2-3 reps','Élastique 30 kg · 2-3 reps','2-3 négatives de 5 s'],'',{est:30});
 const FERMIER=T('Marche du fermier','',['25 kg','25 kg','20 kg + manchons','20 kg + manchons']);
 const PROGS={
